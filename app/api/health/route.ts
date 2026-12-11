@@ -8,4 +8,4 @@ export async function GET() {
   } catch {
     return Response.json({ status: "error", db: "down" }, { status: 503 });
   }
-}
+} 

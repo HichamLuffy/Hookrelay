@@ -17,6 +17,7 @@
     "db:update": "prisma db update"
   },
   "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@prisma/orm-family-sql": "^8.0.0-rc.28",
@@ -26,10 +27,12 @@
     "@prisma/orm-toolchain": "^8.0.0-rc.28",
     "@types/pg": "^8.23.1",
     "dotenv": "^18.0.10",
+    "jose": "^6.3.1",
     "next": "16.5.1",
     "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
     "temporal-polyfill": "^1.0.9",
     "zod": "^4.6.7"
   },
