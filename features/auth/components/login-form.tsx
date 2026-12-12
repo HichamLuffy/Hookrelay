@@ -9,7 +9,7 @@ export function SigninForm() {
 
     return (
     <form action={action} className="flex w-full max-w-sm flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Create your account</h1>
+      <h1 className="text-2xl font-semibold">Log into your acc</h1>
 
 
       <label className="flex flex-col gap-1">
@@ -27,7 +27,7 @@ export function SigninForm() {
       {state?.message && <p className="text-sm text-red-600">{state.message}</p>}
 
       <button disabled={pending} className="rounded bg-black p-2 text-white disabled:opacity-50 dark:bg-white dark:text-black">
-        {pending ? "Creating..." : "Sign up"}
+        {pending ? "Creating..." : "Log In"}
       </button>
 
       <p className="text-sm">
