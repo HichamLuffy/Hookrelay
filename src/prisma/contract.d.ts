@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'0f12e4f7a4fb3762c115b665a100add136cb5fe6c4fa2ba686bd36cb89abf1e2'>;
+  StorageHashBase<'7f579e58548b475e7435117102d7e8d39b54648270bfc814ce374672733cfbc0'>;
 export type ExecutionHash =
   ExecutionHashBase<'c5039cfaf04fa2f497689b183d81e4470dbe0cd340adc12ea1d24cee000a26d9'>;
 export type ProfileHash =
@@ -311,6 +311,7 @@ export namespace Models {
     name: FieldOutputTypes['public']['User']['name'];
     passwordHash: FieldOutputTypes['public']['User']['passwordHash'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
+    username: FieldOutputTypes['public']['User']['username'];
     readonly [RelationKeys]?: never;
   };
 }
@@ -380,9 +381,18 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly username: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['email'] }];
+              uniques: readonly [
+                { readonly columns: readonly ['email'] },
+                { readonly columns: readonly ['username'] },
+              ];
               indexes: readonly [];
               foreignKeys: readonly [];
             };
@@ -437,6 +447,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly username: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
             };
             readonly relations: Record<string, never>;
             readonly storage: {
@@ -449,6 +463,7 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly passwordHash: { readonly column: 'password_hash' };
                 readonly updatedAt: { readonly column: 'updated_at' };
+                readonly username: { readonly column: 'username' };
               };
             };
           };

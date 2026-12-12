@@ -62,6 +62,13 @@
                     "precision": 3
                   }
                 }
+              },
+              "username": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {},
@@ -84,6 +91,9 @@
                 },
                 "updatedAt": {
                   "column": "updated_at"
+                },
+                "username": {
+                  "column": "username"
                 }
               },
               "namespaceId": "public",
@@ -140,6 +150,11 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "username": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
                 }
               },
               "foreignKeys": [],
@@ -154,6 +169,11 @@
                   "columns": [
                     "email"
                   ]
+                },
+                {
+                  "columns": [
+                    "username"
+                  ]
                 }
               ]
             }
@@ -163,7 +183,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0f12e4f7a4fb3762c115b665a100add136cb5fe6c4fa2ba686bd36cb89abf1e2"
+    "storageHash": "7f579e58548b475e7435117102d7e8d39b54648270bfc814ce374672733cfbc0"
   },
   "execution": {
     "executionHash": "c5039cfaf04fa2f497689b183d81e4470dbe0cd340adc12ea1d24cee000a26d9",
