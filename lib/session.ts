@@ -11,7 +11,7 @@ async function sign(userId: string) {
     return new SignJWT({ sub: userId})
         .setProtectedHeader({ alg: "HS256" })
         .setIssuedAt()
-        .setExpirationTime(`${MAX_AGE_SECONDS}`)
+        .setExpirationTime("7d")
         .sign(key);
 }
 
