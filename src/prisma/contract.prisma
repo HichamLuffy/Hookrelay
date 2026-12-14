@@ -9,6 +9,40 @@ model User {
   createdAt     DateTime            @default(now()) @map("created_at")
   updatedAt     temporal.UpdatedAt  @map("updated_at")
 
+  sources       Source[]
+
   @@map("users")
 }
 
+model Source {
+  id          String              @id @onCreate(cuid(2))
+  userId      String              @map("user_id")
+  name        String  
+  ingestToken String              @unique @map("ingest_token")
+  isActive    Boolean             @default(true) @map("is_active")
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt  @map("updated_at")
+
+  user    User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events  Event[]
+
+  @@map("source")
+}
+
+model Event {
+  id              String    @id  @onCreate(cuid(2))
+  sourceId        String    @map("source_id")
+  idempotencyKey  String?   @map("idempotency_key")
+  headers         Json(storage: jsonb)
+  body            Bytes
+  bodySize        Int       @map("body_size")
+  contentType     String?   @map("content_type")
+  sourceIp        String?   @map("source_ip")
+  receivedAt      DateTime  @default(now()) @map("received_at")
+
+  source Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, idempotencyKey])
+  @@index([sourceId, receivedAt])
+  @@map("events")
+}
