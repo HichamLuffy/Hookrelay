@@ -18,6 +18,12 @@ export function SignupForm() {
       </label>
 
       <label className="flex flex-col gap-1">
+        username
+        <input name="username" defaultValue={state?.values?.name} className="rounded border p-2" required />
+        {state?.errors?.name && <p className="text-sm text-red-600">{state.errors.name[0]}</p>}
+      </label>
+
+      <label className="flex flex-col gap-1">
         Email
         <input name="email" type="email" defaultValue={state?.values?.email} className="rounded border p-2" required />
         {state?.errors?.email && <p className="text-sm text-red-600">{state.errors.email[0]}</p>}

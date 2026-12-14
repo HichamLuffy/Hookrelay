@@ -6,6 +6,7 @@ import { db } from "@/src/prisma/db";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { createSession, deleteSession } from "@/lib/session";
 import { loginSchema, signupSchema } from "./schemas";
+import { isUniqueViolation } from "@/lib/db-errors";
 
 //TODO No rate limiting on login: someone can try many passwords. 
 //TODO Login timing differs slightly when the user does not exist. Acceptable for an MVP.
@@ -28,13 +29,14 @@ export async function signup(_prev: FormState, formData: FormData) {
         };
     }
 
-    const { name, email, password } = parsed.data;
+    const { name, email, username, password } = parsed.data;
     let userId: string;
 
     try {
         const user = await db.orm.public.User.create({
             name,
             email,
+            username,
             passwordHash: await hashPassword(password),
         });
         userId = user.id;
@@ -76,8 +78,4 @@ export async function logout() {
 
 function fieldErrors(error: z.ZodError) {
     return z.flattenError(error).fieldErrors as Record<string, string[] | undefined>
-}
-
-function isUniqueViolation(error: unknown) {
-    return error instanceof Error && "sqlState" in error && error.sqlState === "23505";
 }

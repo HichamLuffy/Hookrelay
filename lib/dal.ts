@@ -2,6 +2,7 @@ import "server-only"
 import { cache } from "react"
 import { db } from "@/src/prisma/db"
 import { getSessionUserId } from "./session"
+import { redirect } from "next/navigation";
 
 export const getCurrentUser = cache(async () => {
     const userId = await getSessionUserId();
@@ -12,3 +13,11 @@ export const getCurrentUser = cache(async () => {
         .select("id", "email", "name")
         .first();
 });
+
+export async function requireUser() {
+    const user = await getCurrentUser();
+    if (!user) redirect("/login");
+
+    return user
+    
+}
