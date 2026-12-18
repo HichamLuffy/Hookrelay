@@ -15,6 +15,13 @@ export type CreateSourceState =
     }
   | undefined;
 
+export type DeleteSourceState =
+    | {
+        message?: string;
+        success?: boolean;
+    }
+    | undefined;
+
 export async function createSource(_prev: CreateSourceState, formData: FormData): Promise<CreateSourceState> {
     const user = await requireUser();
 
@@ -40,4 +47,29 @@ export async function createSource(_prev: CreateSourceState, formData: FormData)
         return { message: "Something went wrong. Plase try again.", values: {name: parsed.data.name }}
     }
     redirect(`/sources/${sourceId}`);
+}
+
+export async function deleteSourceById(sourceId: string) {
+    const user = await requireUser();
+    try {
+        const deletedSource = await db.orm.public.Source.where({
+            id: sourceId,
+            userId: user.id,
+        })
+        .delete()
+        if (!deletedSource)
+            return { success: false, message: "source not found" }
+        return { success: true, message: "source deleted successfully" };
+    } catch (error) {
+        console.error("deleteSource failed", error);
+        return { success: false, message: "Something went wrong please try again." }
+    }
+}
+
+export async function deleteSource(_prev: DeleteSourceState, formData: FormData): Promise<DeleteSourceState> {
+    const sourceId = String(formData.get("sourceId") ?? "");
+
+    if (!sourceId)
+        return { message: "Source ID is required"};
+    return await deleteSourceById(sourceId)
 }

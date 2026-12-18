@@ -3,6 +3,8 @@ import Link from "next/link";
 import { requireUser } from "@/lib/dal";
 import { listSources } from "@/features/sources/queries";
 import { $ZodSet } from "zod/v4/core";
+import { DeleteSource } from "@/features/sources/components/delete-source";
+
 
 export default function SourcePage() {
     return (
@@ -36,6 +38,7 @@ async function SourcesList() {
                             {s.isActive ? "active" : "disabled"} · {s.createdAt.toISOString().slice(0, 10)}
                         </span>
                     </Link>
+                    <DeleteSource sourceId={s.id} />
                 </li>
             ))}
             
