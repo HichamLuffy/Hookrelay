@@ -43,7 +43,13 @@ export async function signup(_prev: FormState, formData: FormData) {
 
     } catch (error) {
         if (isUniqueViolation(error)) {
-            return { errors: { email: ["this email is already registered"] }, values: { name, email } };
+            const emailTaken = await db.orm.public.User.whereUnique({ email }).first();
+            return {
+                errors: emailTaken
+                    ? { email: ["this email is already registered"] }
+                    : { username: ["this username is already taken"] },
+                values: { name, email },
+            };
         }
         console.error("signup failed", error);
         return { message: "Something went wrong. Please try again."};

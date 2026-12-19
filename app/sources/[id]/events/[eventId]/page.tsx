@@ -20,7 +20,7 @@ async function EventDetail({ params }: { params: Promise<{ id: string; eventId: 
 
   const source = await getSource(user.id, id);   // 1. prove the source is mine
   if (!source) notFound();
-  const event = await getEvent(source.id, eventId); // 2. only then look inside it
+  const event = await getEvent(user.id ,source.id, eventId); // 2. only then look inside it
   if (!event) notFound();
 
   return (

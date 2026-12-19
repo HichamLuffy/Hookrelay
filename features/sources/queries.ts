@@ -13,7 +13,9 @@ export async function getSource(userId: string, sourceId: string) {
         return db.orm.public.Source.where({ id: sourceId, userId }).first()
 }
 
-export async function listEvents(sourceId: string, limit = 50) {
+export async function listEvents(userId: string,sourceId: string, limit = 50) {
+    const source = await getSource(userId, sourceId)
+    if (!source) return [];
     return db.orm.public.Event
         .where({ sourceId })
         .select("id", "receivedAt", "contentType", "bodySize", "idempotencyKey", "sourceIp")
@@ -22,6 +24,8 @@ export async function listEvents(sourceId: string, limit = 50) {
         .all();
 }
 
-export async function getEvent(sourceId:string, evenitId: string) {
+export async function getEvent(userId: string, sourceId:string, evenitId: string) {
+    const source = await getSource(userId, sourceId);
+    if (!source) return null;
     return db.orm.public.Event.where({ id: evenitId, sourceId}).first();
 }

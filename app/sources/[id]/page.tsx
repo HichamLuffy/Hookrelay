@@ -23,7 +23,7 @@ async function SourceDetail({ params }: { params: Promise<{ id: string }>}) {
     const source = await getSource(user.id, id);
     if (!source) notFound();
 
-    const events = await listEvents(source.id);
+    const events = await listEvents(user.id, source.id);
     const ingestUrl = `${env.APP_URL}/api/ingest/${source.ingestToken}`;
 
     return (

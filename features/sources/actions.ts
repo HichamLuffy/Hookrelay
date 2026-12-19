@@ -6,6 +6,7 @@ import { db } from "@/src/prisma/db";
 import { requireUser } from "@/lib/dal";
 import { createSourceSchema } from "./schemas";
 import { generateIngestToken } from "./token";
+import { revalidatePath } from "next/cache";
 
 export type CreateSourceState =
   | {
@@ -49,7 +50,7 @@ export async function createSource(_prev: CreateSourceState, formData: FormData)
     redirect(`/sources/${sourceId}`);
 }
 
-export async function deleteSourceById(sourceId: string) {
+async function deleteSourceById(sourceId: string) {
     const user = await requireUser();
     try {
         const deletedSource = await db.orm.public.Source.where({
@@ -59,6 +60,7 @@ export async function deleteSourceById(sourceId: string) {
         .delete()
         if (!deletedSource)
             return { success: false, message: "source not found" }
+        revalidatePath("/sources");
         return { success: true, message: "source deleted successfully" };
     } catch (error) {
         console.error("deleteSource failed", error);
