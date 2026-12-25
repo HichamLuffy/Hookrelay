@@ -8,7 +8,15 @@ const schema = z.object({
     .url()
     .default("http://localhost:3000")
     .transform((url) => url.replace(/\/+$/, "")),
-});
+  ALLOW_PRIVATE_DESTINATIONS: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+})
+  .refine((e) => !(e.NODE_ENV === "production" && e.ALLOW_PRIVATE_DESTINATIONS), {
+    message: "ALLOW_PRIVATE_DESTINATIONS must not be enabled in production",
+    path: ["ALLOW_PRIVATE_DESTINATIONS"],
+  });
 
 const parsed = schema.safeParse(process.env);
 

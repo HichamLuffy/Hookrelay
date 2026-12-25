@@ -28,7 +28,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="flex gap-5 p-4 border-b">
           <Link href="/">Home</Link>
           <Link href="/about"> About</Link>
-          <Link href="/sources">Source</Link>
+          <Link href="/sources">Sources</Link>
+          <Link href="/destinations">Destinations</Link>
         </header>
         <main className="flex flex-1 flex-col">{children}</main>
         
