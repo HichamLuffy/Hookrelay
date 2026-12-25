@@ -5,6 +5,8 @@ import { env } from "@/lib/env";
 import { requireUser } from "@/lib/dal";
 import { getSource, listEvents } from "@/features/sources/queries";
 import { RefreshButton } from "../components/refresh-button";
+import { SourceConnections } from "@/features/connections/components/source-connections";
+
 
 export default function SourcePage(props: PageProps<"/sources/[id]">) {
     return (
@@ -12,6 +14,7 @@ export default function SourcePage(props: PageProps<"/sources/[id]">) {
             <Suspense fallback={<p className="opacity-70">Loading...</p>}>
                 <SourceDetail params={props.params} />
             </Suspense>
+            
 
         </div>
     )
@@ -75,6 +78,9 @@ async function SourceDetail({ params }: { params: Promise<{ id: string }>}) {
             </tbody>
           </table>
         )}
+        <Suspense fallback={<p className="mt-8 opacity-70">Loading destinations…</p>}>
+          <SourceConnections userId={user.id} sourceId={source.id} />
+        </Suspense>
       </section>
     </>
   );

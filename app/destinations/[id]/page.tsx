@@ -7,7 +7,7 @@ import { updateDestination, deleteDestination } from "@/features/destinations/ac
 import { DestinationForm } from "@/features/destinations/components/destination-form";
 import { listConnectionsForDestination } from "@/features/connections/queries";
 import { listSources } from "@/features/sources/queries";
-import { ConfirmButton } from "@/components/confirm-button";
+import { ConfirmButton } from "@/features/destinations/components/confirm-button";
 
 export default function DestinationPage(props: PageProps<"/destinations/[id]">) {
     return (
