@@ -12,11 +12,20 @@ import { isUniqueViolation } from "@/lib/db-errors";
 //TODO Login timing differs slightly when the user does not exist. Acceptable for an MVP.
 //TODO No email verification.
 
-export type FormState = {
-    errors?: Record<string, string[] | undefined>;
+type FormState = {
+    errors?: {
+        name?: string[];
+        email?: string[];
+        username?: string[];
+        password?: string[];
+    };
+    values?: {
+        name?: string;
+        email?: string;
+        username?: string;
+    };
     message?: string;
-    values?: { name?:string; email?: string };
-} | undefined;
+};
 
 export async function signup(_prev: FormState, formData: FormData) {
     const raw = Object.fromEntries(formData);
@@ -48,7 +57,7 @@ export async function signup(_prev: FormState, formData: FormData) {
                 errors: emailTaken
                     ? { email: ["this email is already registered"] }
                     : { username: ["this username is already taken"] },
-                values: { name, email },
+                values: { name, email, username },
             };
         }
         console.error("signup failed", error);

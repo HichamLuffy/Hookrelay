@@ -52,6 +52,8 @@ const IPV6_RANGES: [string, number][] = [
   ["fc00::", 7],         // unique local (IPv6 "private")
   ["fe80::", 10],        // link-local
   ["ff00::", 8],         // multicast
+  ["64:ff9b:1::", 48],   // local-use NAT64
+  ["2002::", 16],        // 6to4
 ];
 
 for (const [addr, prefix] of IPV4_RANGES)

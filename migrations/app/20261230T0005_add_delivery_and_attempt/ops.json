@@ -1,0 +1,692 @@
+[
+  {
+    "id": "table.attempts",
+    "label": "Create table \"attempts\"",
+    "summary": "Creates table \"attempts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "attempts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"attempts\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"attempts\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"attempts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"attempts\"",
+        "sql": "CREATE TABLE \"public\".\"attempts\" (\n  \"delivery_id\" text NOT NULL,\n  \"duration_ms\" int4 NOT NULL,\n  \"error\" text,\n  \"id\" text NOT NULL,\n  \"number\" int4 NOT NULL,\n  \"response_body\" text,\n  \"response_status\" int4,\n  \"started_at\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"attempts\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"attempts\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"attempts\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.deliveries",
+    "label": "Create table \"deliveries\"",
+    "summary": "Creates table \"deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"deliveries\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"deliveries\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"deliveries\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"deliveries\"",
+        "sql": "CREATE TABLE \"public\".\"deliveries\" (\n  \"attempt_count\" int4 DEFAULT 0 NOT NULL,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"destination_id\" text NOT NULL,\n  \"event_id\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"locked_at\" timestamptz(3),\n  \"locked_by\" text,\n  \"max_attempts\" int4 NOT NULL,\n  \"next_attempt_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"updated_at\" timestamptz(3) NOT NULL,\n  \"user_id\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"deliveries_status_check_182dd850\" CHECK (\"status\" IN ('pending', 'in_progress', 'succeeded', 'dead', 'cancelled'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"deliveries\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"deliveries\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"deliveries\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.attempts.attempts_delivery_id_number_key",
+    "label": "Add unique constraint on \"attempts\" (delivery_id, number)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "attempts_delivery_id_number_key",
+        "table": "attempts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"attempts_delivery_id_number_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "attempts_delivery_id_number_key",
+          "public",
+          "\"public\".\"attempts\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"attempts_delivery_id_number_key\" on \"attempts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"attempts_delivery_id_number_key\"",
+        "sql": "ALTER TABLE \"public\".\"attempts\" ADD CONSTRAINT \"attempts_delivery_id_number_key\" UNIQUE (\"delivery_id\", \"number\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"attempts_delivery_id_number_key\" exists on (delivery_id, number)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "attempts_delivery_id_number_key",
+          "public",
+          "\"public\".\"attempts\"",
+          "u",
+          "[\"delivery_id\",\"number\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.deliveries.deliveries_event_id_destination_id_key",
+    "label": "Add unique constraint on \"deliveries\" (event_id, destination_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "deliveries_event_id_destination_id_key",
+        "table": "deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"deliveries_event_id_destination_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deliveries_event_id_destination_id_key",
+          "public",
+          "\"public\".\"deliveries\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"deliveries_event_id_destination_id_key\" on \"deliveries\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"deliveries_event_id_destination_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"deliveries\" ADD CONSTRAINT \"deliveries_event_id_destination_id_key\" UNIQUE (\"event_id\", \"destination_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"deliveries_event_id_destination_id_key\" exists on (event_id, destination_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "deliveries_event_id_destination_id_key",
+          "public",
+          "\"public\".\"deliveries\"",
+          "u",
+          "[\"event_id\",\"destination_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.attempts.attempts_delivery_id_idx_37cce61e",
+    "label": "Create index \"attempts_delivery_id_idx_37cce61e\" on \"attempts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "attempts_delivery_id_idx_37cce61e",
+        "table": "attempts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"attempts_delivery_id_idx_37cce61e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"attempts_delivery_id_idx_37cce61e\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"attempts_delivery_id_idx_37cce61e\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"attempts_delivery_id_idx_37cce61e\"",
+        "sql": "CREATE INDEX \"attempts_delivery_id_idx_37cce61e\" ON \"public\".\"attempts\" (\"delivery_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"attempts_delivery_id_idx_37cce61e\" exists on \"attempts\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"attempts_delivery_id_idx_37cce61e\"",
+          "i",
+          "I",
+          "\"public\".\"attempts\"",
+          "btree",
+          "[\"delivery_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.deliveries.deliveries_destination_id_idx_de697e04",
+    "label": "Create index \"deliveries_destination_id_idx_de697e04\" on \"deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "deliveries_destination_id_idx_de697e04",
+        "table": "deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"deliveries_destination_id_idx_de697e04\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"deliveries_destination_id_idx_de697e04\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"deliveries_destination_id_idx_de697e04\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"deliveries_destination_id_idx_de697e04\"",
+        "sql": "CREATE INDEX \"deliveries_destination_id_idx_de697e04\" ON \"public\".\"deliveries\" (\"destination_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"deliveries_destination_id_idx_de697e04\" exists on \"deliveries\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"deliveries_destination_id_idx_de697e04\"",
+          "i",
+          "I",
+          "\"public\".\"deliveries\"",
+          "btree",
+          "[\"destination_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.deliveries.deliveries_event_id_idx_a0568112",
+    "label": "Create index \"deliveries_event_id_idx_a0568112\" on \"deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "deliveries_event_id_idx_a0568112",
+        "table": "deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"deliveries_event_id_idx_a0568112\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"deliveries_event_id_idx_a0568112\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"deliveries_event_id_idx_a0568112\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"deliveries_event_id_idx_a0568112\"",
+        "sql": "CREATE INDEX \"deliveries_event_id_idx_a0568112\" ON \"public\".\"deliveries\" (\"event_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"deliveries_event_id_idx_a0568112\" exists on \"deliveries\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"deliveries_event_id_idx_a0568112\"",
+          "i",
+          "I",
+          "\"public\".\"deliveries\"",
+          "btree",
+          "[\"event_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.deliveries.deliveries_status_next_attempt_at_idx_139f8e47",
+    "label": "Create index \"deliveries_status_next_attempt_at_idx_139f8e47\" on \"deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "deliveries_status_next_attempt_at_idx_139f8e47",
+        "table": "deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"deliveries_status_next_attempt_at_idx_139f8e47\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"deliveries_status_next_attempt_at_idx_139f8e47\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"deliveries_status_next_attempt_at_idx_139f8e47\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"deliveries_status_next_attempt_at_idx_139f8e47\"",
+        "sql": "CREATE INDEX \"deliveries_status_next_attempt_at_idx_139f8e47\" ON \"public\".\"deliveries\" (\"status\", \"next_attempt_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"deliveries_status_next_attempt_at_idx_139f8e47\" exists on \"deliveries\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"deliveries_status_next_attempt_at_idx_139f8e47\"",
+          "i",
+          "I",
+          "\"public\".\"deliveries\"",
+          "btree",
+          "[\"status\",\"next_attempt_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.deliveries.deliveries_user_id_created_at_idx_b562028f",
+    "label": "Create index \"deliveries_user_id_created_at_idx_b562028f\" on \"deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "deliveries_user_id_created_at_idx_b562028f",
+        "table": "deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"deliveries_user_id_created_at_idx_b562028f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"deliveries_user_id_created_at_idx_b562028f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"deliveries_user_id_created_at_idx_b562028f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"deliveries_user_id_created_at_idx_b562028f\"",
+        "sql": "CREATE INDEX \"deliveries_user_id_created_at_idx_b562028f\" ON \"public\".\"deliveries\" (\"user_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"deliveries_user_id_created_at_idx_b562028f\" exists on \"deliveries\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"deliveries_user_id_created_at_idx_b562028f\"",
+          "i",
+          "I",
+          "\"public\".\"deliveries\"",
+          "btree",
+          "[\"user_id\",\"created_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.deliveries.deliveries_user_id_idx_6c952402",
+    "label": "Create index \"deliveries_user_id_idx_6c952402\" on \"deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "deliveries_user_id_idx_6c952402",
+        "table": "deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"deliveries_user_id_idx_6c952402\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"deliveries_user_id_idx_6c952402\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"deliveries_user_id_idx_6c952402\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"deliveries_user_id_idx_6c952402\"",
+        "sql": "CREATE INDEX \"deliveries_user_id_idx_6c952402\" ON \"public\".\"deliveries\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"deliveries_user_id_idx_6c952402\" exists on \"deliveries\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"deliveries_user_id_idx_6c952402\"",
+          "i",
+          "I",
+          "\"public\".\"deliveries\"",
+          "btree",
+          "[\"user_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.attempts.attempts_delivery_id_fkey",
+    "label": "Add foreign key \"attempts_delivery_id_fkey\" on \"attempts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "attempts_delivery_id_fkey",
+        "table": "attempts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"attempts_delivery_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "attempts_delivery_id_fkey",
+          "public",
+          "\"public\".\"attempts\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"attempts_delivery_id_fkey\" on \"attempts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"attempts_delivery_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"attempts\"\nADD CONSTRAINT \"attempts_delivery_id_fkey\"\nFOREIGN KEY (\"delivery_id\")\nREFERENCES \"public\".\"deliveries\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"attempts_delivery_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "attempts_delivery_id_fkey",
+          "public",
+          "\"public\".\"attempts\"",
+          "f",
+          "[\"delivery_id\"]",
+          "\"public\".\"deliveries\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.deliveries.deliveries_destination_id_fkey",
+    "label": "Add foreign key \"deliveries_destination_id_fkey\" on \"deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "deliveries_destination_id_fkey",
+        "table": "deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"deliveries_destination_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deliveries_destination_id_fkey",
+          "public",
+          "\"public\".\"deliveries\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"deliveries_destination_id_fkey\" on \"deliveries\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"deliveries_destination_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"deliveries\"\nADD CONSTRAINT \"deliveries_destination_id_fkey\"\nFOREIGN KEY (\"destination_id\")\nREFERENCES \"public\".\"destinations\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"deliveries_destination_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "deliveries_destination_id_fkey",
+          "public",
+          "\"public\".\"deliveries\"",
+          "f",
+          "[\"destination_id\"]",
+          "\"public\".\"destinations\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.deliveries.deliveries_event_id_fkey",
+    "label": "Add foreign key \"deliveries_event_id_fkey\" on \"deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "deliveries_event_id_fkey",
+        "table": "deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"deliveries_event_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deliveries_event_id_fkey",
+          "public",
+          "\"public\".\"deliveries\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"deliveries_event_id_fkey\" on \"deliveries\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"deliveries_event_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"deliveries\"\nADD CONSTRAINT \"deliveries_event_id_fkey\"\nFOREIGN KEY (\"event_id\")\nREFERENCES \"public\".\"events\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"deliveries_event_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "deliveries_event_id_fkey",
+          "public",
+          "\"public\".\"deliveries\"",
+          "f",
+          "[\"event_id\"]",
+          "\"public\".\"events\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.deliveries.deliveries_user_id_fkey",
+    "label": "Add foreign key \"deliveries_user_id_fkey\" on \"deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "deliveries_user_id_fkey",
+        "table": "deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"deliveries_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deliveries_user_id_fkey",
+          "public",
+          "\"public\".\"deliveries\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"deliveries_user_id_fkey\" on \"deliveries\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"deliveries_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"deliveries\"\nADD CONSTRAINT \"deliveries_user_id_fkey\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"deliveries_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "deliveries_user_id_fkey",
+          "public",
+          "\"public\".\"deliveries\"",
+          "f",
+          "[\"user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]
